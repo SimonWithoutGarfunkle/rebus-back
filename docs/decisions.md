@@ -180,3 +180,10 @@ Retenu (F10) :
 - Un mot sans accent n'est corrigé que si sa forme sans accent n'est pas elle-même un mot de Lexique : « mange », « arrive » et « mais » restent tels quels. Entre plusieurs formes accentuées, on prend la plus fréquente.
 - Une table écrite à la main (`catalogue/corrections.csv`) couvre le reste (`cest` → `c'est`) et l'emporte sur la table générée.
 - Limite connue : pas de correction selon le contexte. « les enfants sont arrives » reste tel quel, puisque « arrives » existe.
+
+## Prononciations forcées (26 novembre 2026)
+
+Les premiers testeurs bloquaient sur des images rattachées à un son par la colonne `prononciation` du catalogue, que le moteur compte comme exactes (« zombie » lu « zun » pour « zin »). Sur les 19 prononciations forcées, décision de l'utilisateur :
+- **Forçage léger, gardé** : consonne finale ignorée (`sac` lu « sa », 10 entrées) ou voyelle rapprochée (`zen` lu « zan »). Ce sont des choix faits image par image, à distinguer de l'approximation automatique « consonne finale en trop » écartée plus haut.
+- **Forçage lourd, retiré** : syllabe entière ignorée ou mot sans rapport (`zzz`, `zéro`, `nana`, `pourri`, `kiwi`, `micro`, `jaguar`, `zombie`).
+- Le forçage lourd reste possible pour des mots propres au groupe (private jokes), listés dans `catalogue/README.md` avec leur raison. La liste est vide pour l'instant.

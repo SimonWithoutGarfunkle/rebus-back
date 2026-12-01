@@ -14,7 +14,8 @@ GAP = 24
 LINE_GAP = 32
 MAX_WIDTH = 1200
 MAX_LINE_WIDTH = MAX_WIDTH - 2 * MARGIN
-TEXT_COLOR = (34, 34, 34)
+BACKGROUND = (18, 10, 38)
+TEXT_COLOR = (0, 240, 255)
 
 
 class CompositionError(Exception):
@@ -36,7 +37,7 @@ def compose(plan: list[TextSegment | ImageSegment]) -> Image.Image:
     ]
     content_width = max(line_widths)
     height = len(lines) * IMAGE_HEIGHT + (len(lines) - 1) * LINE_GAP + 2 * MARGIN
-    canvas = Image.new("RGB", (content_width + 2 * MARGIN, height), "white")
+    canvas = Image.new("RGB", (content_width + 2 * MARGIN, height), BACKGROUND)
     top = MARGIN
     for line, line_width in zip(lines, line_widths, strict=True):
         x = MARGIN + (content_width - line_width) // 2
@@ -78,13 +79,13 @@ def _image_tile(segment: ImageSegment) -> Image.Image:
     if box is None:
         # A fully transparent image has no content to crop or scale: it keeps
         # an empty square so that its place in the plan still shows.
-        return Image.new("RGB", (IMAGE_HEIGHT, IMAGE_HEIGHT), "white")
+        return Image.new("RGB", (IMAGE_HEIGHT, IMAGE_HEIGHT), BACKGROUND)
     content = rgba.crop(box)
     scale = min(IMAGE_HEIGHT / content.height, IMAGE_MAX_WIDTH / content.width)
     resized = content.resize(
         (round(content.width * scale), round(content.height * scale))
     )
-    tile = Image.new("RGB", resized.size, "white")
+    tile = Image.new("RGB", resized.size, BACKGROUND)
     tile.paste(resized, mask=resized)
     return tile
 
@@ -93,7 +94,7 @@ def _text_tile(segment: TextSegment) -> Image.Image:
     # The ink box rather than the advance width: the hook of "j" starts left of
     # the origin and would be cut off.
     left, _, right, _ = _font().getbbox(segment.text, anchor="lm")
-    tile = Image.new("RGB", (right - left, IMAGE_HEIGHT), "white")
+    tile = Image.new("RGB", (right - left, IMAGE_HEIGHT), BACKGROUND)
     ImageDraw.Draw(tile).text(
         (-left, IMAGE_HEIGHT // 2),
         segment.text,

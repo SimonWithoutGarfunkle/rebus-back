@@ -151,18 +151,84 @@ def test_new_login_replaces_previous_token(client):
 def test_generate_returns_composition_of_engine_plan(client):
     headers = login(client, "simon")
     expected = compose(
-        [ImageSegment(CATALOGUE_PATH.parent / "images" / "geai.png"), TextSegment("lu")]
+        [ImageSegment(CATALOGUE_PATH.parent / "images" / "chat.png"), TextSegment("lu")]
     )
 
-    response = client.post("/rebus", json={"sentence": "j'ai lu"}, headers=headers)
+    response = client.post("/rebus", json={"sentence": "chat lu"}, headers=headers)
 
     assert response.status_code == 201
     body = response.json()
-    assert body["sentence"] == "j'ai lu"
+    assert body["sentence"] == "chat lu"
     assert body["corrected"] is None
     image = decode(body["image"])
     assert image.size == expected.size
     assert image.tobytes() == expected.tobytes()
+
+
+def test_generate_returns_construction_steps(client):
+    headers = login(client, "simon")
+    chat = {
+        "kind": "exact",
+        "text": None,
+        "word": "chat",
+        "units": ["ʃa"],
+        "word_units": ["ʃa"],
+        "approximations": [],
+    }
+    lu = {
+        "kind": "text",
+        "text": "lu",
+        "word": None,
+        "units": ["ly"],
+        "word_units": None,
+        "approximations": [],
+    }
+
+    response = client.post("/rebus", json={"sentence": "chat lu"}, headers=headers)
+
+    assert response.json()["steps"] == {
+        "phonemes": ["ʃ", "a", "l", "y"],
+        "units": [
+            {"phonemes": "ʃa", "spelling": "cha"},
+            {"phonemes": "ly", "spelling": "lu"},
+        ],
+        "direct": [chat, lu],
+        "approximate": [chat, lu],
+    }
+
+
+def test_steps_show_approximation_only_in_approximate_plan(client):
+    headers = login(client, "simon")
+
+    response = client.post(
+        "/rebus", json={"sentence": "liste ne contient que moi"}, headers=headers
+    )
+
+    steps = response.json()["steps"]
+    assert steps["direct"][0] == {
+        "kind": "text",
+        "text": "list",
+        "word": None,
+        "units": ["list"],
+        "word_units": None,
+        "approximations": [],
+    }
+    assert steps["approximate"][0] == {
+        "kind": "approximate",
+        "text": None,
+        "word": "lit",
+        "units": ["list"],
+        "word_units": ["li"],
+        "approximations": ["coda ignorée"],
+    }
+    assert [segment["kind"] for segment in steps["direct"]] == [
+        "text",
+        "exact",
+        "exact",
+        "text",
+        "exact",
+        "exact",
+    ]
 
 
 def test_generate_returns_corrected_sentence(client):
@@ -173,7 +239,7 @@ def test_generate_returns_corrected_sentence(client):
     assert response.json()["corrected"] == "ça va"
 
 
-@pytest.mark.parametrize("sentence", ["a" * 101, "?!..."])
+@pytest.mark.parametrize("sentence", ["a" * 1001, "?!..."])
 def test_generate_reports_engine_error_without_saving(client, sentence):
     headers = login(client, "simon")
     with pytest.raises(RebusError) as engine_error:

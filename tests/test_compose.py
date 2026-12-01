@@ -5,6 +5,7 @@ import pytest
 from PIL import Image, ImageChops, ImageFont
 
 from rebus.compose import (
+    BACKGROUND,
     FONT_PATH,
     FONT_SIZE,
     GAP,
@@ -19,7 +20,6 @@ from rebus.compose import (
 )
 from rebus.plan import ImageSegment, TextSegment
 
-WHITE = (255, 255, 255)
 RED = (255, 0, 0)
 GREEN = (0, 255, 0)
 BLUE = (0, 0, 255)
@@ -38,7 +38,7 @@ def opaque_segment(path, size, color):
 
 
 def ink(image):
-    return ImageChops.difference(image, Image.new("RGB", image.size, WHITE))
+    return ImageChops.difference(image, Image.new("RGB", image.size, BACKGROUND))
 
 
 def runs(projection):
@@ -61,17 +61,17 @@ def layout(image):
     return lines
 
 
-def test_text_plan_is_rendered_on_white_background():
+def test_text_plan_is_rendered_on_theme_background():
     image = compose([TextSegment("jé"), TextSegment("lu")])
 
     assert image.mode == "RGB"
     right, bottom = image.width - 1, image.height - 1
     for corner in [(0, 0), (right, 0), (0, bottom), (right, bottom)]:
-        assert image.getpixel(corner) == WHITE
-    assert ImageChops.invert(image).getbbox() is not None
+        assert image.getpixel(corner) == BACKGROUND
+    assert ink(image).getbbox() is not None
 
 
-def test_images_are_cropped_and_scaled_on_white(tmp_path):
+def test_images_are_cropped_and_scaled_on_theme_background(tmp_path):
     red_path = tmp_path / "red.png"
     Image.new("RGB", (256, 256), RED).save(red_path)
     blue_path = tmp_path / "blue.png"
@@ -89,18 +89,18 @@ def test_images_are_cropped_and_scaled_on_white(tmp_path):
     for x, y in [(MARGIN, top), (MARGIN + 159, top), (MARGIN, bottom)]:
         assert image.getpixel((x, y)) == RED
     assert image.getpixel((MARGIN + 159, bottom)) == RED
-    assert image.getpixel((MARGIN - 1, middle)) == WHITE
-    assert image.getpixel((MARGIN + 160, middle)) == WHITE
-    assert image.getpixel((MARGIN + 80, top - 1)) == WHITE
-    assert image.getpixel((MARGIN + 80, bottom + 1)) == WHITE
+    assert image.getpixel((MARGIN - 1, middle)) == BACKGROUND
+    assert image.getpixel((MARGIN + 160, middle)) == BACKGROUND
+    assert image.getpixel((MARGIN + 80, top - 1)) == BACKGROUND
+    assert image.getpixel((MARGIN + 80, bottom + 1)) == BACKGROUND
     # The blue rectangle of 50x30 loses its transparent margins and is scaled
     # to 240x144, centred 8 px below the top of the line.
     blue_left, blue_top = image.width - MARGIN - 240, MARGIN + 8
     for x, y in [(0, 0), (239, 0), (0, 143), (239, 143), (120, 72)]:
         assert image.getpixel((blue_left + x, blue_top + y)) == BLUE
     for x, y in [(-1, 72), (240, 72), (120, -1), (120, 144)]:
-        assert image.getpixel((blue_left + x, blue_top + y)) == WHITE
-    assert image.getpixel((image.width - MARGIN // 2, middle)) == WHITE
+        assert image.getpixel((blue_left + x, blue_top + y)) == BACKGROUND
+    assert image.getpixel((image.width - MARGIN // 2, middle)) == BACKGROUND
 
 
 def test_plan_fitting_in_a_line_gives_one_line(tmp_path):
@@ -294,4 +294,4 @@ def test_font_is_found_from_another_working_directory(tmp_path, monkeypatch):
     image = compose([TextSegment("lu")])
 
     assert FONT_PATH.is_file()
-    assert ImageChops.invert(image).getbbox() is not None
+    assert ink(image).getbbox() is not None

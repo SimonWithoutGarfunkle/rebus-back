@@ -17,6 +17,8 @@ from rebus.catalogue import (
     load_corrections,
 )
 from rebus.engine import (
+    ELIDED_SCHWA,
+    IGNORED_CODA,
     RebusError,
     _neutral,
     _repository_catalogue,
@@ -162,9 +164,9 @@ def test_example_sentence_without_double_gives_one_segment_per_unit(
 
 
 def test_unit_with_catalogue_sound_becomes_its_image():
-    for analysis in drawn_analyses("j'ai lu"):
-        assert analysis.plan == [ImageSegment(IMAGES / "geai.png"), TextSegment("lu")]
-        assert analysis.words == ["geai", None]
+    for analysis in drawn_analyses("chat lu"):
+        assert analysis.plan == [ImageSegment(IMAGES / "chat.png"), TextSegment("lu")]
+        assert analysis.words == ["chat", None]
         assert analysis.coverage == [(0,), (1,)]
 
 
@@ -173,10 +175,10 @@ def test_units_with_neutralised_vowels_become_catalogue_images():
 
     assert analysis.plan == [
         ImageSegment(IMAGES / "jeu.png"),
-        TextSegment("sui"),
+        ImageSegment(IMAGES / "suie.png"),
         ImageSegment(IMAGES / "pas.png"),
     ]
-    assert analysis.words == ["jeu", None, "pas"]
+    assert analysis.words == ["jeu", "suie", "pas"]
 
 
 @pytest.mark.parametrize(
@@ -226,10 +228,10 @@ def test_each_catalogue_entry_of_a_shared_sound_is_drawn():
 
 
 def test_entry_of_two_units_covers_both_units():
-    analysis = analyze("lapin")
+    analysis = analyze("cadeau")
 
-    assert analysis.plan == [ImageSegment(IMAGES / "lapin.png")]
-    assert analysis.words == ["lapin"]
+    assert analysis.plan == [ImageSegment(IMAGES / "cadeau.png")]
+    assert analysis.words == ["cadeau"]
     assert analysis.coverage == [(0, 1)]
 
 
@@ -400,7 +402,6 @@ def test_drawn_plans_of_a_sentence_show_as_many_units_as_images():
     [
         ("liste ne contient que moi", 0, "list", "lit.png"),
         ("le meilleur d'entre nous", 3, "dɑ̃tʁ", "dent.png"),
-        ("éditeur de texte", 4, "tɛkst", "the.png"),
     ],
 )
 def test_heavy_unit_becomes_image_of_its_sound_without_coda(
@@ -506,6 +507,93 @@ def test_double_covers_an_approximated_unit():
     assert analysis.plan == [ImageSegment(chapeau.image)]
     assert analysis.coverage == [(0, 1)]
     assert analysis.approximations == [1]
+    assert analysis.kinds == [(IGNORED_CODA,)]
+
+
+def test_ignored_coda_is_recorded_with_the_word_sound():
+    li = catalogue_entry("li", "l i")
+
+    analysis = analyze("liste", catalogue=[li])
+
+    assert analysis.kinds == [(IGNORED_CODA,)]
+    assert analysis.word_units == [[("l", "i")]]
+
+
+def test_elided_schwa_is_recorded_with_the_word_sound():
+    jem = catalogue_entry("jem", "ʒ ə m")
+
+    analysis = analyze("je me dis", catalogue=[jem])
+
+    assert analysis.kinds == [(ELIDED_SCHWA,), ()]
+    assert analysis.word_units == [[("ʒ", "ə", "m")], None]
+
+
+def test_exact_image_has_no_approximation_kind():
+    li = catalogue_entry("li", "l i")
+
+    analysis = analyze("lit", catalogue=[li])
+
+    assert analysis.plan == [ImageSegment(li.image)]
+    assert analysis.kinds == [()]
+
+
+def test_without_approximation_an_approximate_image_is_left_as_text():
+    li = catalogue_entry("li", "l i")
+
+    analysis = analyze("liste", catalogue=[li], approximate=False)
+
+    assert analysis.plan == [TextSegment("list")]
+    assert analysis.words == [None]
+    assert analysis.kinds == [()]
+    assert analysis.approximations == [0]
+
+
+# Plans drawn for seeds 0 to 19 by commit bf5c569, before approximation kinds
+# were recorded.
+CHAPORT_PLANS = """
+    chaport chat+port chat+port chat+port chat+port chaport chat+port chaport
+    chat+port chaport chat+port chaport chaport chaport chat+port chat+port
+    chaport chaport chat+port chat+port
+"""
+CHAT_POT_PLANS = """
+    chat2+pot2 chat1+pot1 chat1+pot1 chat1+pot1 chat1+pot2 chat2+pot2
+    chat1+pot2 chat2+pot1 chat1+pot2 chat2+pot2 chat1+pot2 chat2+pot2
+    chat2+pot2 chat2+pot2 chat1+pot1 chat1+pot1 chat2+pot2 chat2+pot2
+    chat1+pot1 chat1+pot1
+"""
+CHAT_POT_ENTRIES = [
+    ("chat1", "ʃ a"),
+    ("chat2", "ʃ a"),
+    ("pot1", "p o"),
+    ("pot2", "p o"),
+]
+REFERENCE_PLANS = [
+    (
+        "chat port",
+        [
+            ("chat", "ʃ a"),
+            ("port", "p ɔ ʁ"),
+            ("pot", "p o"),
+            ("chaport", "ʃ a", "p ɔ ʁ"),
+        ],
+        CHAPORT_PLANS,
+    ),
+    ("chapeau", CHAT_POT_ENTRIES, CHAT_POT_PLANS),
+    # port is only approximated by pot here.
+    ("chat port", CHAT_POT_ENTRIES, CHAT_POT_PLANS),
+]
+
+
+@pytest.mark.parametrize(("sentence", "entries", "reference"), REFERENCE_PLANS)
+def test_plans_drawn_for_a_seed_are_unchanged(sentence, entries, reference):
+    catalogue = [catalogue_entry(*entry) for entry in entries]
+
+    drawn = [
+        "+".join(analysis.words)
+        for analysis in drawn_analyses(sentence, catalogue, seeds=range(20))
+    ]
+
+    assert drawn == reference.split()
 
 
 def test_approximations_never_increase_units_in_text(monkeypatch):
@@ -599,18 +687,18 @@ def test_emojis_are_ignored():
     assert joined_units("j'ai 😀 lu") == joined_units("j'ai lu")
 
 
-def test_sentence_of_100_characters_surrounded_by_spaces_is_accepted():
-    sentence = "ta " * 33 + "a"
-    assert len(sentence) == 100
+def test_sentence_of_1000_characters_surrounded_by_spaces_is_accepted():
+    sentence = "ta " * 333 + "a"
+    assert len(sentence) == 1000
 
     assert analyze(f"  {sentence}  ").units
 
 
-def test_sentence_of_101_characters_is_refused():
-    sentence = "ta " * 33 + "aa"
-    assert len(sentence) == 101
+def test_sentence_of_1001_characters_is_refused():
+    sentence = "ta " * 333 + "aa"
+    assert len(sentence) == 1001
 
-    with pytest.raises(RebusError, match="100 caractères"):
+    with pytest.raises(RebusError, match="1000 caractères"):
         analyze(sentence)
 
 
@@ -666,15 +754,15 @@ def test_handwritten_correction_wins_over_generated_one(tmp_path):
 
 
 def test_length_limit_applies_to_the_typed_sentence():
-    accepted = "cest " + "ta " * 31 + "aa"
-    refused = "cest " + "ta " * 31 + "aaa"
-    assert (len(accepted), len(refused)) == (100, 101)
+    accepted = "cest " + "ta " * 331 + "aa"
+    refused = "cest " + "ta " * 331 + "aaa"
+    assert (len(accepted), len(refused)) == (1000, 1001)
 
     analysis = analyze(accepted)
 
     assert analysis.corrected.startswith("c'est ta ")
-    assert len(analysis.corrected) == 101
-    with pytest.raises(RebusError, match="100 caractères"):
+    assert len(analysis.corrected) == 1001
+    with pytest.raises(RebusError, match="1000 caractères"):
         analyze(refused)
 
 

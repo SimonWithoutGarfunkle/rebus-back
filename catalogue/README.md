@@ -29,6 +29,17 @@ Seuls ces phonèmes sont acceptés :
 
 Attention au `ɡ` de l'API, qui n'est pas le `g` du clavier, et au `ʁ`, qui n'est pas un `r`.
 
+#### Prononciation forcée
+
+La colonne sert aussi à rattacher une image à un son proche, faute de mot dessinable. Le moteur compte alors la correspondance comme exacte : c'est au catalogue de rester déchiffrable. Deux cas :
+
+- **Forçage léger, accepté** : on ignore une consonne finale (`sac` lu `s a`, `dard` lu `d a`) ou on rapproche une voyelle (`zen` lu `z ɑ̃`).
+- **Forçage lourd, refusé** : syllabe entière ignorée (`zéro` lu `z e`), voyelle changée en plus (`zombie` lu `z œ̃`) ou mot sans rapport avec le son (`zzz` lu `z a`). Ces entrées ont été retirées le 26 novembre 2026 : les testeurs n'arrivaient pas à les déchiffrer.
+
+Exception : un forçage lourd peut être gardé volontairement (private joke, mot propre au groupe) s'il figure dans la liste ci-dessous, avec sa raison.
+
+Forçages lourds assumés : aucun pour l'instant.
+
 ### Règles de validation
 
 - `mot` et `image` ne sont pas vides.
@@ -61,6 +72,21 @@ Mêmes dimensions que le premier lot. Les liens sont dans la colonne `source`.
 - `sim` : icône « sim card » du pack Flat Color Icons d'Icons8, sous licence MIT, sans attribution requise.
 - `tiers` : « PieChartFractionOneThirdSplit » de Iago One, sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), redimensionnée. La version du catalogue reste sous cette licence.
 - `faon` : gravure de Pearson Scott Foresman (domaine public), détourée.
+- `claude` : symbole de Claude d'Anthropic, rendu PNG du SVG de Wikimedia Commons versé sous CC0. Le logo reste une marque d'Anthropic : l'usage ici est privé.
+- `mare` : composition maison des emojis Noto Emoji 3D `poisson` et `leurre` (canne à pêche) sur un plan d'eau dessiné avec Pillow, mêmes licences que le premier lot.
+- `marche` : composition maison des emojis Noto Emoji 3D « personne qui marche » (🚶, retourné) et « montagne » (⛰️), mêmes licences que le premier lot.
+- `pli` : feuille pliée en accordéon, dessinée avec Pillow pour le catalogue, dans les tons des emojis papier de Noto.
+- `tare` (balance ⚖️), `soir` (voie lactée 🌌), `monde` (globe 🌎) : emojis Noto Emoji 3D, mêmes licences que le premier lot.
+- `jour` (calendrier 📅 avec le jour entouré en rouge) et `trot` (cheval au galop 🐎 avec des traits de vitesse) : emojis Noto Emoji 3D retouchés avec Pillow, mêmes licences.
+- `bon` : affiche de western dessinée avec Pillow, « ?, la Brute et le Truand », avec deux cactus Noto Emoji 3D. Clin d'œil au titre du film, sans reprendre son affiche, qui est protégée.
+- `malle` : « Treasure chest » de Jomar Abordo, sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), détourée et redimensionnée. La version du catalogue reste sous cette licence.
+
+### Sons fréquents (17 novembre 2026)
+
+96 emojis Noto Emoji 3D, mêmes licences que le premier lot, pour couvrir les sons du top 100 de `docs/sons-frequents.md` qui n'avaient pas d'image :
+
+- les lettres A à Z sauf W (trois unités sonores), sous les mots `A`… `Z`, fichiers `lettre-a.png`… ;
+- un emoji par son manquant. Faute de nom dessinable, beaucoup sont des approximations assumées, rattachées au son par la colonne `prononciation` : `vous` (index pointé), `sac` lu `s a` (sac à dos), `seuil` lu `s œ` (porte), `zen` lu `z ɑ̃`… Les forçages lourds de ce lot (`zzz`, `zéro`, `nana`, `pourri`, `kiwi`, `micro`, `jaguar`, `zombie`) ont été retirés le 26 novembre 2026 (voir [Prononciation forcée](#prononciation-forcée)).
 
 ## Remplacer ou ajouter une image
 

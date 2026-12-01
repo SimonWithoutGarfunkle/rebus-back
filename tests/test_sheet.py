@@ -61,7 +61,7 @@ def decoded_image(data):
 def test_sheet_shows_sentences_in_file_order_with_their_composed_rebus(
     tmp_path, monkeypatch, sheet_path
 ):
-    sentences = ["le terminal", "j'ai lu", "un peu"]
+    sentences = ["le terminal", "chat lu", "un peu"]
     use_sentences(tmp_path, monkeypatch, "\n".join(sentences) + "\n")
 
     main(["sheet"])
@@ -101,6 +101,8 @@ def test_image_segment_counts_every_unit_it_covers(
         words=["papa", None],
         approximations=[0, 0],
         corrected=None,
+        kinds=[(), ()],
+        word_units=[[("p", "a"), ("p", "a")], None],
     )
 
     assert covered_units(analysis) == 2
@@ -149,8 +151,8 @@ def test_blank_lines_and_surrounding_spaces_are_ignored(
 def test_refused_sentence_shows_engine_error_and_is_left_out_of_overall_ratio(
     tmp_path, monkeypatch, capsys, sheet_path, geai_catalogue
 ):
-    long_sentence = "ta " * 33 + "aa"
-    assert len(long_sentence) == 101
+    long_sentence = "ta " * 333 + "aa"
+    assert len(long_sentence) == 1001
     use_sentences(tmp_path, monkeypatch, f"{long_sentence}\nj'ai lu\n")
     with pytest.raises(RebusError) as engine_error:
         analyze(long_sentence)

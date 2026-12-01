@@ -10,7 +10,7 @@ Reprise du projet `../Rebus` : le moteur, le catalogue, la composition et la pla
 ## Commandes
 
 - Build : aucun
-- Base locale : `docker compose up -d`
+- Base locale : `docker compose up -d db` (`docker compose up -d --build` lance aussi l'API)
 - Lancer l'API : `uv run rebus serve` (Swagger sur http://127.0.0.1:8000/docs)
 - Tests : `uv run pytest` (SQLite en mémoire ; `TEST_DATABASE_URL` pour PostgreSQL)
 - Test ciblé : `uv run pytest tests/<fichier>.py::<test>`

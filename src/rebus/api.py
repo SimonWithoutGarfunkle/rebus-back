@@ -4,7 +4,7 @@ import secrets
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -24,11 +24,14 @@ from rebus.db import (
     database_engine,
 )
 from rebus.engine import (
+    Analysis,
     RebusError,
     _repository_catalogue,
     _repository_corrections,
     analyze,
+    spell,
 )
+from rebus.plan import TextSegment
 
 USERNAME_PATTERN = r"^[a-z0-9_.-]+$"
 
@@ -62,6 +65,33 @@ class RebusIn(BaseModel):
     sentence: str
 
 
+class UnitOut(BaseModel):
+    phonemes: str
+    spelling: str = Field(description="Graphie simplifiée, celle des segments texte")
+
+
+class SegmentOut(BaseModel):
+    kind: Literal["text", "exact", "approximate"]
+    text: str | None = Field(description="Texte affiché, pour un segment texte")
+    word: str | None = Field(description="Mot du catalogue, pour une image")
+    units: list[str] = Field(description="Unités sonores de la phrase couvertes")
+    word_units: list[str] | None = Field(description="Unités sonores du mot de l'image")
+    approximations: list[str] = Field(
+        description="Approximations utilisées (coda ignorée, schwa élidé)"
+    )
+
+
+class StepsOut(BaseModel):
+    phonemes: list[str]
+    units: list[UnitOut]
+    direct: list[SegmentOut] = Field(
+        description="Plan avec le dictionnaire direct seul, sans approximation"
+    )
+    approximate: list[SegmentOut] = Field(
+        description="Plan avec le dictionnaire approximatif, celui de l'image"
+    )
+
+
 class RebusOut(BaseModel):
     id: int
     sentence: str
@@ -71,6 +101,7 @@ class RebusOut(BaseModel):
     )
     created_at: datetime
     image: str = Field(description="Le rébus en PNG, sous forme de data URL")
+    steps: StepsOut = Field(description="Les étapes de construction du rébus")
 
 
 class HistoryEntryOut(BaseModel):
@@ -79,6 +110,41 @@ class HistoryEntryOut(BaseModel):
     id: int
     sentence: str
     created_at: datetime
+
+
+def steps(analysis: Analysis, direct: Analysis) -> StepsOut:
+    return StepsOut(
+        phonemes=analysis.phonemes,
+        units=[
+            UnitOut(phonemes="".join(unit), spelling=spell(unit))
+            for unit in analysis.units
+        ],
+        direct=_segments(direct),
+        approximate=_segments(analysis),
+    )
+
+
+def _segments(analysis: Analysis) -> list[SegmentOut]:
+    return [
+        SegmentOut(
+            kind="text" if word is None else "approximate" if kinds else "exact",
+            text=segment.text if isinstance(segment, TextSegment) else None,
+            word=word,
+            units=["".join(analysis.units[index]) for index in covered],
+            word_units=(
+                None if word_units is None else ["".join(unit) for unit in word_units]
+            ),
+            approximations=list(kinds),
+        )
+        for segment, word, kinds, covered, word_units in zip(
+            analysis.plan,
+            analysis.words,
+            analysis.kinds,
+            analysis.coverage,
+            analysis.word_units,
+            strict=True,
+        )
+    ]
 
 
 def get_session(request: Request) -> Iterator[Session]:
@@ -166,6 +232,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def generate(body: RebusIn, user: CurrentUser, session: DbSession) -> RebusOut:
         try:
             analysis = analyze(body.sentence)
+            direct = analyze(body.sentence, approximate=False)
         except RebusError as error:
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)
@@ -182,6 +249,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             corrected=analysis.corrected,
             created_at=entry.created_at,
             image=f"data:image/png;base64,{data}",
+            steps=steps(analysis, direct),
         )
 
     @app.get("/users/me/history")

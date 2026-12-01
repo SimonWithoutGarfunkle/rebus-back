@@ -13,7 +13,7 @@ from rebus.plan import ImageSegment, TextSegment
 if TYPE_CHECKING:
     from rebus.catalogue import CatalogueEntry
 
-MAX_LENGTH = 100
+MAX_LENGTH = 1000
 
 VOWELS = frozenset(
     {"a", "ɑ", "e", "ɛ", "i", "o", "ɔ", "u", "y", "ø", "œ", "ə", "ɑ̃", "ɛ̃", "ɔ̃", "œ̃"}
@@ -103,6 +103,9 @@ EMOJIS = re.compile(
 )
 WORD = re.compile(r"[^\W\d_]+")
 
+IGNORED_CODA = "coda ignorée"
+ELIDED_SCHWA = "schwa élidé"
+
 
 class RebusError(Exception):
     pass
@@ -117,6 +120,8 @@ class Analysis:
     words: list[str | None]
     approximations: list[int]
     corrected: str | None
+    kinds: list[tuple[str, ...]]
+    word_units: list[list[tuple[str, ...]] | None]
 
 
 def analyze(
@@ -124,6 +129,7 @@ def analyze(
     catalogue: list["CatalogueEntry"] | None = None,
     rng: random.Random | None = None,
     corrections: dict[str, str] | None = None,
+    approximate: bool = True,
 ) -> Analysis:
     stripped = sentence.strip()
     if len(stripped) > MAX_LENGTH:
@@ -146,7 +152,7 @@ def analyze(
         images.setdefault(tuple(_neutral(unit) for unit in entry.units), []).append(
             entry
         )
-    choices = _best_plan(units, images, rng)
+    choices = _best_plan(units, images, rng, approximate)
     return Analysis(
         plan=[
             TextSegment(spell(units[covered[0]]))
@@ -158,8 +164,10 @@ def analyze(
         units=units,
         coverage=[covered for covered, _, _ in choices],
         words=[None if entry is None else entry.word for _, entry, _ in choices],
-        approximations=[approximations for _, _, approximations in choices],
+        approximations=[len(kinds) for _, _, kinds in choices],
         corrected=None if corrected == text else corrected,
+        kinds=[kinds for _, _, kinds in choices],
+        word_units=[None if entry is None else entry.units for _, entry, _ in choices],
     )
 
 
@@ -219,76 +227,84 @@ def _best_plan(
     units: list[tuple[str, ...]],
     images: dict[tuple[tuple[str, ...], ...], list["CatalogueEntry"]],
     rng: random.Random,
-) -> list[tuple[tuple[int, ...], "CatalogueEntry | None", int]]:
+    approximate: bool,
+) -> list[tuple[tuple[int, ...], "CatalogueEntry | None", tuple[str, ...]]]:
     # pieces[start]: the sounds an image may match from units[start], as
-    # (neutralised key, end, approximations), the exact unit first.
+    # (neutralised key, end, approximation kinds), the exact unit first.
     pieces = [
-        [(_neutral(units[start]), start + 1, 0)]
-        + [(_neutral(unit), end, 1) for unit, end in _approximations(units, start)]
+        [(_neutral(units[start]), start + 1, ())]
+        + [
+            (_neutral(unit), end, (kind,))
+            for unit, end, kind in (
+                _approximations(units, start) if approximate else []
+            )
+        ]
         for start in range(len(units))
     ]
     # costs[start]: cost of the best plans for units[start:]. Costs compare units in
     # text, then approximations, so that an exact image wins at equal text; plans of
     # equal cost are equally good, whatever their segments and images.
     # firsts[start]: the first segments of these plans, as (end, entry or None for
-    # text, approximations): text, or one per matching catalogue entry.
+    # text, approximation kinds): text, or one per matching catalogue entry.
     # totals[start]: how many best plans units[start:] has, the sum of totals[end]
     # over its first segments.
     costs: list[tuple[int, int]] = [(0, 0)] * (len(units) + 1)
-    firsts: list[list[tuple[int, CatalogueEntry | None, int]]] = [[] for _ in units]
+    firsts: list[list[tuple[int, CatalogueEntry | None, tuple[str, ...]]]] = [
+        [] for _ in units
+    ]
     totals = [1] * (len(units) + 1)
     for start in reversed(range(len(units))):
         text_units, approximations = costs[start + 1]
-        options = [((text_units + 1, approximations), start + 1, None, 0)]
-        for first_key, first_end, first_count in pieces[start]:
-            sequences = [((first_key,), first_end, first_count)]
+        options = [((text_units + 1, approximations), start + 1, None, ())]
+        for first_key, first_end, first_kinds in pieces[start]:
+            sequences = [((first_key,), first_end, first_kinds)]
             if first_end < len(units):
                 sequences += [
-                    ((first_key, key), end, first_count + count)
-                    for key, end, count in pieces[first_end]
+                    ((first_key, key), end, first_kinds + kinds)
+                    for key, end, kinds in pieces[first_end]
                 ]
-            for keys, end, count in sequences:
+            for keys, end, kinds in sequences:
                 text_units, approximations = costs[end]
-                cost = (text_units, approximations + count)
-                options += [(cost, end, entry, count) for entry in images.get(keys, [])]
+                cost = (text_units, approximations + len(kinds))
+                options += [(cost, end, entry, kinds) for entry in images.get(keys, [])]
         costs[start] = min(cost for cost, _, _, _ in options)
         firsts[start] = [
-            (end, entry, count)
-            for cost, end, entry, count in options
+            (end, entry, kinds)
+            for cost, end, entry, kinds in options
             if cost == costs[start]
         ]
         totals[start] = sum(totals[end] for end, _, _ in firsts[start])
     # Each best plan is drawn with the same probability: a first segment is drawn
     # in proportion to the number of best plans that follow it.
-    choices: list[tuple[tuple[int, ...], CatalogueEntry | None, int]] = []
+    choices: list[tuple[tuple[int, ...], CatalogueEntry | None, tuple[str, ...]]] = []
     start = 0
     while start < len(units):
         pick = rng.randrange(totals[start])
-        for end, entry, count in firsts[start]:
+        for end, entry, kinds in firsts[start]:
             if pick < totals[end]:
                 break
             pick -= totals[end]
-        choices.append((tuple(range(start, end)), entry, count))
+        choices.append((tuple(range(start, end)), entry, kinds))
         start = end
     return choices
 
 
 def _approximations(
     units: list[tuple[str, ...]], start: int
-) -> list[tuple[tuple[str, ...], int]]:
+) -> list[tuple[tuple[str, ...], int, str]]:
     unit = units[start]
     nucleus = next(index for index, phoneme in enumerate(unit) if phoneme in VOWELS)
     approximations = []
     # Ignored coda: a heavy unit may stand for itself without the consonants after
     # its vowel.
     if nucleus + 1 < len(unit):
-        approximations.append((unit[: nucleus + 1], start + 1))
+        approximations.append((unit[: nucleus + 1], start + 1, IGNORED_CODA))
     # Elided schwa: the consonants of a following consonants-plus-schwa unit join
     # this one. Checked before neutralising, which turns ø and œ into ə.
     if start + 1 < len(units):
         following = units[start + 1]
         if len(following) >= 2 and following[-1] == "ə":
-            approximations.append((unit + following[:-1], start + 2))
+            approximations.append((unit + following[:-1], start + 2, ELIDED_SCHWA))
     return approximations
 
 

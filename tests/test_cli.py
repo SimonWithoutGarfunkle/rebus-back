@@ -25,18 +25,18 @@ def read_rows(path):
 
 
 def test_explain_prints_phonemes_units_and_plan(capsys):
-    main(["explain", "j'ai lu"])
+    main(["explain", "chat lu"])
 
     assert capsys.readouterr().out == (
-        "Phonèmes : ʒ e l y\nUnités : ʒe.ly\nPlan : [geai] · lu\n"
+        "Phonèmes : ʃ a l y\nUnités : ʃa.ly\nPlan : [chat] · lu\n"
     )
 
 
 def test_explain_shows_double_image_as_one_word(capsys):
-    main(["explain", "lapin"])
+    main(["explain", "cadeau"])
 
     assert capsys.readouterr().out == (
-        "Phonèmes : l a p ɛ̃\nUnités : la.pɛ̃\nPlan : [lapin]\n"
+        "Phonèmes : k a d o\nUnités : ka.do\nPlan : [cadeau]\n"
     )
 
 
@@ -44,7 +44,7 @@ def test_explain_marks_approximated_image(capsys):
     main(["explain", "liste ne contient que moi"])
 
     lines = capsys.readouterr().out.splitlines()
-    assert "Plan : [≈lit] · [nœud] · kon · tien · ke · moi" in lines
+    assert "Plan : [≈lit] · [nœud] · [conque] · tien · [queue] · [moi]" in lines
 
 
 def test_explain_reports_invalid_catalogue_on_stderr(tmp_path, monkeypatch, capsys):
@@ -68,7 +68,7 @@ def test_explain_reports_invalid_catalogue_on_stderr(tmp_path, monkeypatch, caps
     assert "Traceback" not in captured.err
 
 
-@pytest.mark.parametrize("sentence", ["a" * 101, "?!..."])
+@pytest.mark.parametrize("sentence", ["a" * 1001, "?!..."])
 def test_explain_reports_engine_error_on_stderr(capsys, sentence):
     with pytest.raises(RebusError) as engine_error:
         analyze(sentence)
