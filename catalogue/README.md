@@ -80,6 +80,11 @@ Mêmes dimensions que le premier lot. Les liens sont dans la colonne `source`.
 - `jour` (calendrier 📅 avec le jour entouré en rouge) et `trot` (cheval au galop 🐎 avec des traits de vitesse) : emojis Noto Emoji 3D retouchés avec Pillow, mêmes licences.
 - `bon` : affiche de western dessinée avec Pillow, « ?, la Brute et le Truand », avec deux cactus Noto Emoji 3D. Clin d'œil au titre du film, sans reprendre son affiche, qui est protégée.
 - `malle` : « Treasure chest » de Jomar Abordo, sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), détourée et redimensionnée. La version du catalogue reste sous cette licence.
+- `do`, `ré`, `mi`, `fa`, `sol`, `la`, `si` : composition maison de l'emoji Noto Emoji 3D « partition » (🎼, sans son crochet gauche et avec des lignes allongées) et d'une croche tirée de « notes de musique » (🎶), posée à sa place en clé de sol, du do sur sa ligne supplémentaire au si sur la 3e ligne, mêmes licences que le premier lot. Les emojis seuls ne permettaient pas de savoir quelle note était représentée. `do` porte la prononciation `d o` : seul, eSpeak le lit « dou ». Pour la même raison, `corrections.csv` réécrit « do » tapé dans une phrase en « dô ».
+- `pou` : « A head louse (Pediculus humanus) », dessin en couleur d'Amedeo John Engel Terzi, Wellcome Collection, sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), détouré et redimensionné. Il remplace l'emoji scarabée, qu'on ne reconnaissait pas comme un pou.
+- `thon` : illustration de thon rouge (*Thunnus thynnus*), domaine public, centrée sans redimensionnement. Elle remplace l'emoji boîte de conserve, qu'on lisait « tomate ».
+- `lance` : lance de tournoi dessinée avec Pillow pour le catalogue, rattachée au son « lan » (`l ɑ̃`, coda ignorée).
+- `bu` : emoji Noto Emoji 3D « verre à whisky » (🥃) vidé de son liquide avec Pillow, mêmes licences que le premier lot.
 
 ### Sons fréquents (17 novembre 2026)
 

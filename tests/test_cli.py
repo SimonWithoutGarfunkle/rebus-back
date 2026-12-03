@@ -33,10 +33,12 @@ def test_explain_prints_phonemes_units_and_plan(capsys):
 
 
 def test_explain_shows_double_image_as_one_word(capsys):
-    main(["explain", "cadeau"])
+    # No image for "ga" nor "to": a word whose halves are also illustrated
+    # ("cadeau" → [K] · [do]) would tie with the double image.
+    main(["explain", "gâteau"])
 
     assert capsys.readouterr().out == (
-        "Phonèmes : k a d o\nUnités : ka.do\nPlan : [cadeau]\n"
+        "Phonèmes : ɡ a t o\nUnités : ɡa.to\nPlan : [gâteau]\n"
     )
 
 

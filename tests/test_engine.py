@@ -228,10 +228,11 @@ def test_each_catalogue_entry_of_a_shared_sound_is_drawn():
 
 
 def test_entry_of_two_units_covers_both_units():
-    analysis = analyze("cadeau")
+    # Not "cadeau": [K] · [do] ties with it.
+    analysis = analyze("gâteau")
 
-    assert analysis.plan == [ImageSegment(IMAGES / "cadeau.png")]
-    assert analysis.words == ["cadeau"]
+    assert analysis.plan == [ImageSegment(IMAGES / "gateau.png")]
+    assert analysis.words == ["gâteau"]
     assert analysis.coverage == [(0, 1)]
 
 
